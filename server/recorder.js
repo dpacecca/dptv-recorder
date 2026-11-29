@@ -127,32 +127,64 @@ function scheduleRecording(userId, { channelId, channelName, programTitle, progr
   return rowById(row.id);
 }
 
+// Get actual duration in seconds by probing the file with ffprobe
+function probeFileDuration(filePath) {
+  return new Promise((resolve) => {
+    const proc = spawn('ffprobe', [
+      '-v', 'error',
+      '-show_entries', 'format=duration',
+      '-of', 'default=noprint_wrappers=1:nokey=1:nokey_newline=1',
+      filePath,
+    ], {
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+
+    let output = '';
+    proc.stdout.on('data', (chunk) => { output += chunk.toString(); });
+    proc.on('close', () => {
+      const duration = parseFloat(output.trim());
+      resolve(Number.isFinite(duration) && duration > 0 ? Math.round(duration) : null);
+    });
+    proc.on('error', () => resolve(null));
+  });
+}
+
 function remuxToMkv(row, tsPath) {
   const mkvPath = tsPath.replace(/\.ts$/, '.mkv');
   const mkvFilename = path.basename(mkvPath);
   console.log(`[recorder] #${row.id} remuxing to .mkv -> ${mkvPath}`);
 
-  const proc = spawn('ffmpeg', ['-y', '-i', tsPath, '-c', 'copy', '-f', 'matroska', mkvPath], {
-    stdio: ['ignore', 'ignore', 'pipe'],
-  });
-  let stderrTail = '';
-  proc.stderr.on('data', (chunk) => { stderrTail = (stderrTail + chunk.toString()).slice(-2000); });
-
-  proc.on('close', (code) => {
-    if (code === 0 && fs.existsSync(mkvPath) && fs.statSync(mkvPath).size > 0) {
-      fs.unlink(tsPath, () => {});
-      db.prepare(`UPDATE recordings SET filename=? WHERE id=?`).run(mkvFilename, row.id);
-      setSetting(row.user_id, `mkv_checked_${row.id}`, '1'); // already finished properly (2.10.4)
-      console.log(`[recorder] #${row.id} remux complete, removed source .ts`);
-    } else {
-      // remux failed - keep the original .ts, it's still a perfectly valid
-      // recording, just not repackaged. Don't touch status/filename.
-      console.warn(`[recorder] #${row.id} remux to .mkv failed (code ${code}) - keeping the .ts file as-is. ${stderrTail.split('\n').filter(Boolean).slice(-3).join(' | ')}`);
-      fs.unlink(mkvPath, () => {}); // clean up any partial .mkv leftover
+  // Probe the actual file duration to ensure correct metadata
+  probeFileDuration(tsPath).then((actualDurationSec) => {
+    const args = ['-y', '-i', tsPath, '-c', 'copy', '-f', 'matroska'];
+    if (actualDurationSec) {
+      // Add duration metadata if we could probe it
+      args.push('-metadata', `duration=${actualDurationSec * 1000}`);
     }
-  });
-  proc.on('error', (err) => {
-    console.warn(`[recorder] #${row.id} could not start remux ffmpeg: ${err.message} - keeping the .ts file as-is.`);
+    args.push(mkvPath);
+
+    const proc = spawn('ffmpeg', args, {
+      stdio: ['ignore', 'ignore', 'pipe'],
+    });
+    let stderrTail = '';
+    proc.stderr.on('data', (chunk) => { stderrTail = (stderrTail + chunk.toString()).slice(-2000); });
+
+    proc.on('close', (code) => {
+      if (code === 0 && fs.existsSync(mkvPath) && fs.statSync(mkvPath).size > 0) {
+        fs.unlink(tsPath, () => {});
+        db.prepare(`UPDATE recordings SET filename=? WHERE id=?`).run(mkvFilename, row.id);
+        setSetting(row.user_id, `mkv_checked_${row.id}`, '1'); // already finished properly (2.10.4)
+        console.log(`[recorder] #${row.id} remux complete, removed source .ts${actualDurationSec ? ` (duration ${actualDurationSec}s)` : ''}`);
+      } else {
+        // remux failed - keep the original .ts, it's still a perfectly valid
+        // recording, just not repackaged. Don't touch status/filename.
+        console.warn(`[recorder] #${row.id} remux to .mkv failed (code ${code}) - keeping the .ts file as-is. ${stderrTail.split('\n').filter(Boolean).slice(-3).join(' | ')}`);
+        fs.unlink(mkvPath, () => {}); // clean up any partial .mkv leftover
+      }
+    });
+    proc.on('error', (err) => {
+      console.warn(`[recorder] #${row.id} could not start remux ffmpeg: ${err.message} - keeping the .ts file as-is.`);
+    });
   });
 }
 
