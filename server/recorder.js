@@ -40,10 +40,10 @@ function padMinutes(userId) {
 }
 
 // (2.10.5) The recorder-wide default format (Admin Settings): what every user without a choice of
-// their own records in. TS or MKV-after-recording only.
+// their own records in. TS or MKV-after-recording only. Defaults to mkv_post (record as TS, convert to MKV).
 function defaultRecordFormat() {
-  const f = getSystemSetting('default_record_format', 'ts');
-  return f === 'mkv_post' ? 'mkv_post' : 'ts';
+  const f = getSystemSetting('default_record_format', 'mkv_post');
+  return f === 'ts' ? 'ts' : 'mkv_post';
 }
 
 /** Saves the default format; with [applyToAll], every user's own choice is cleared so all use it. */
