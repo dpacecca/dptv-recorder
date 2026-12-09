@@ -56,7 +56,7 @@ function setDefaultRecordFormat(fmt, applyToAll) {
 function recordFormat(userId) {
   const f = getSetting(userId, 'record_format', null) ?? defaultRecordFormat();
   // (2.10.4) A live .mkv is only well-formed if ffmpeg exits cleanly, and a stall stop or reconnect
-  // leaves it without its index: DPTV-Player then shows a black screen. "mkv" now records as .ts and
+  // leaves it without its index: DPTVPlayer then shows a black screen. "mkv" now records as .ts and
   // remuxes to a finished .mkv at the end, as "mkv_post" always has.
   if (f === 'mkv') return 'mkv_post';
   return ['ts', 'mkv_post'].includes(f) ? f : 'ts'; // whitelist - never trust an unexpected stored value
@@ -531,7 +531,7 @@ function init() {
 // ---------------- repairing live .mkv recordings (2.10.4) ----------------
 // A recording made in the old live-.mkv format is only well-formed if ffmpeg exited cleanly; a stall
 // stop or a restart left it without its seek index (and still claiming the full length ffmpeg wrote
-// into its header at the start, so its duration gives nothing away). DPTV-Player then shows a black
+// into its header at the start, so its duration gives nothing away). DPTVPlayer then shows a black
 // screen. Once per recording, every finished .mkv is remuxed in place (stream copy, no quality loss,
 // harmless for a file that was already fine).
 

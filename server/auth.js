@@ -127,7 +127,7 @@ setInterval(() => {
 }, 60 * 60 * 1000).unref();
 
 // ---------------- API keys ----------------
-// For apps that call the API directly (e.g. DPTV-Player scheduling a recording),
+// For apps that call the API directly (e.g. DPTVPlayer scheduling a recording),
 // sent as "Authorization: Bearer <key>" or "X-API-Key: <key>". Keys are 32 random
 // bytes, so a plain SHA-256 is enough to store them safely (no bcrypt needed,
 // which would also make every API call slow).

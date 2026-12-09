@@ -282,7 +282,7 @@ router.delete('/recordings/:id', (req, res) => {
   }
 });
 
-// ---------- live pause and rewind (DPTV-Player) ----------
+// ---------- live pause and rewind (DPTVPlayer) ----------
 // POST /api/timeshift { channelId, windowMinutes } -> the buffer's state. Replaces this user's
 // previous buffer: the server holds one channel per user, as the single connection to the provider.
 router.post('/timeshift', (req, res) => {
