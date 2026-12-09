@@ -25,9 +25,9 @@ router.post('/login', (req, res) => {
   res.json({ ok: true, user: auth.sanitizeUser(user) });
 });
 
-// ---------------- sign-in with DPTV-Server ----------------
-// A player with a DPTV-Server (XC) login gets an API key for this device.
-// Off until an admin sets the DPTV-Server address (or DPTV_SERVER_URL).
+// ---------------- sign-in with DPTVServer ----------------
+// A player with a DPTVServer (XC) login gets an API key for this device.
+// Off until an admin sets the DPTVServer address (or DPTV_SERVER_URL).
 router.get('/dptv', (req, res) => {
   res.json({ enabled: !!dptv.serverUrl() });
 });
@@ -231,7 +231,7 @@ router.post('/admin/record-format', auth.requireAuth, auth.requireSession, auth.
   res.json({ ok: true, format: recorder.setDefaultRecordFormat(format, !!applyToAll) });
 });
 
-// ---------------- admin: DPTV-Server ----------------
+// ---------------- admin: DPTVServer ----------------
 router.get('/admin/dptv-settings', auth.requireAuth, auth.requireSession, auth.requireAdmin, (req, res) => {
   res.json({ serverUrl: dptv.serverUrl(), fromEnv: dptv.serverUrlFromEnv() });
 });
@@ -240,11 +240,11 @@ router.post('/admin/dptv-settings', auth.requireAuth, auth.requireSession, auth.
   if (dptv.serverUrlFromEnv()) return res.status(400).json({ error: 'Set by DPTV_SERVER_URL in the container config.' });
   const url = dptv.normalizeUrl((req.body && req.body.serverUrl) || '');
   if (url) {
-    // A DPTV-Server answers 401 to player_api.php with no login; anything else isn't one.
+    // A DPTVServer answers 401 to player_api.php with no login; anything else isn't one.
     try {
       if (await dptv.checkLogin(url, '', '') !== 'refused') throw new Error();
     } catch {
-      return res.status(400).json({ error: "That address didn't answer like a DPTV-Server." });
+      return res.status(400).json({ error: "That address didn't answer like a DPTVServer." });
     }
   }
   dptv.setServerUrl(url);

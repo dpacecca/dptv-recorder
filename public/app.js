@@ -120,7 +120,7 @@
     return `${Math.floor(hrs / 24)}d ago`;
   }
 
-  // 24-hour, as DPTV-Player and DPTV Web show times.
+  // 24-hour, as DPTVPlayer and DPTV Web show times.
   function fmtTime(ms) {
     const d = new Date(ms);
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -167,7 +167,7 @@
     return s;
   }
 
-  // ---------------- Recorder / Recordings / Settings tabs; Settings has its own menu, as DPTV-Server ----------------
+  // ---------------- Recorder / Recordings / Settings tabs; Settings has its own menu, as DPTVServer ----------------
   // Sections and the old tab names that lead to them (first-run and other callers still use those).
   const SECTION_OF = { xc: 'sources', epg: 'sources', rec: 'recording', notify: 'account', account: 'account', admin: 'admin', logs: 'logs' };
   const SECTION_TITLE = { sources: 'Sources', recording: 'Recording', account: 'Account Settings', admin: 'Admin Settings', logs: 'Logs' };
@@ -1689,15 +1689,15 @@
       <div class="rec-item">
         <div class="rec-info">
           <div class="rec-title">${escapeHtml(u.first_name)} ${escapeHtml(u.last_name)} <span style="color:var(--text-faint)">— @${escapeHtml(u.username)}</span></div>
-          <div class="rec-meta">${escapeHtml(u.email)}${u.is_admin ? ' · admin' : ''}${u.oidc_subject ? ' · linked to SSO' : ''}${u.dptv_login ? ` · DPTV-Server login: ${escapeHtml(u.dptv_login)}` : ''}</div>
+          <div class="rec-meta">${escapeHtml(u.email)}${u.is_admin ? ' · admin' : ''}${u.oidc_subject ? ' · linked to SSO' : ''}${u.dptv_login ? ` · DPTVServer login: ${escapeHtml(u.dptv_login)}` : ''}</div>
         </div>
-        <div class="rec-actions"><button data-link-user-id="${u.id}" data-link-login="${escapeHtml(u.dptv_login || '')}">DPTV-Server login</button><button data-user-id="${u.id}">Delete</button></div>
+        <div class="rec-actions"><button data-link-user-id="${u.id}" data-link-login="${escapeHtml(u.dptv_login || '')}">DPTVServer login</button><button data-user-id="${u.id}">Delete</button></div>
       </div>
     `).join('') || `<div class="recordings-empty">No other users yet.</div>`;
 
     document.getElementById('adminUsersList').querySelectorAll('button[data-link-user-id]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        const login = prompt('DPTV-Server login for this account (blank to unlink):', btn.dataset.linkLogin || '');
+        const login = prompt('DPTVServer login for this account (blank to unlink):', btn.dataset.linkLogin || '');
         if (login === null) return;
         try {
           await api(`/auth/admin/users/${btn.dataset.linkUserId}/dptv-login`, {
@@ -1821,7 +1821,7 @@
       });
       document.getElementById('dptvServerUrl').value = out.serverUrl || '';
       errEl.style.color = 'var(--teal)';
-      errEl.textContent = out.serverUrl ? 'Saved. Players can now sign in with their DPTV-Server login.' : 'Saved. Sign-in with DPTV-Server is off.';
+      errEl.textContent = out.serverUrl ? 'Saved. Players can now sign in with their DPTVServer login.' : 'Saved. Sign-in with DPTVServer is off.';
     } catch (err) {
       errEl.style.color = '';
       errEl.textContent = err.message;

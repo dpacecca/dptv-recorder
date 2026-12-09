@@ -58,7 +58,7 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 
-  -- API keys for apps (e.g. DPTV-Player) that call the API without a browser
+  -- API keys for apps (e.g. DPTVPlayer) that call the API without a browser
   -- session. Only a SHA-256 of the key is stored; the key itself is shown once,
   -- when it's created. A key acts as the user who created it.
   CREATE TABLE IF NOT EXISTS api_keys (
@@ -155,11 +155,11 @@ db.exec(`
   }
 })();
 
-// ---- migration: sign-in with DPTV-Server (2.7.0) ----
-// users.dptv_login: the DPTV-Server (XC) login this account answers to, set
+// ---- migration: sign-in with DPTVServer (2.7.0) ----
+// users.dptv_login: the DPTVServer (XC) login this account answers to, set
 // on first sign-in or by an admin when the names differ.
 // api_keys.source: 'dptv' for keys issued by that sign-in, so they can be
-// withdrawn when the login is disabled on DPTV-Server.
+// withdrawn when the login is disabled on DPTVServer.
 (function addDptvLink() {
   const userCols = db.prepare('PRAGMA table_info(users)').all();
   if (!userCols.some((c) => c.name === 'dptv_login')) {

@@ -1,13 +1,13 @@
-// Sign-in with DPTV-Server (2.7.0).
+// Sign-in with DPTVServer (2.7.0).
 //
-// When this recorder trusts a DPTV-Server, a player that knows a DPTV-Server
+// When this recorder trusts a DPTVServer, a player that knows a DPTVServer
 // (XC) login can get its own API key here without anyone typing one in:
-// the login is checked against DPTV-Server's player_api.php, the recorder
+// the login is checked against DPTVServer's player_api.php, the recorder
 // account it belongs to is found (or made, the first time), and a key for
 // that device is issued.
 //
 // The login's password is never logged. It is kept only as the account's
-// provider password, and only when the account records from DPTV-Server -
+// provider password, and only when the account records from DPTVServer -
 // the same as when someone types it into Settings - since recordings need it.
 
 const auth = require('./auth');
@@ -15,9 +15,9 @@ const { db, getSetting, setSetting, getSystemSetting, setSystemSetting } = requi
 
 const SETTING_KEY = 'dptv_server_url';
 const KEY_SOURCE = 'dptv';
-const USER_AGENT = 'DPTV-Recorder';
+const USER_AGENT = 'DPTVRecorder';
 
-// ---------------- the trusted DPTV-Server ----------------
+// ---------------- the trusted DPTVServer ----------------
 function normalizeUrl(url) {
   let u = String(url || '').trim();
   if (!u) return '';
@@ -40,9 +40,9 @@ function setServerUrl(url) {
 
 // ---------------- checking a login ----------------
 /**
- * Asks DPTV-Server whether this login is good.
- * Returns 'ok' or 'refused' (DPTV-Server answered no: wrong password, disabled, expired);
- * throws when DPTV-Server could not be asked, which is not the login's fault.
+ * Asks DPTVServer whether this login is good.
+ * Returns 'ok' or 'refused' (DPTVServer answered no: wrong password, disabled, expired);
+ * throws when DPTVServer could not be asked, which is not the login's fault.
  */
 async function checkLogin(base, username, password, timeoutMs = 15000) {
   const params = new URLSearchParams({ username, password });
@@ -56,20 +56,20 @@ async function checkLogin(base, username, password, timeoutMs = 15000) {
       redirect: 'error',
     });
   } catch {
-    throw new Error('DPTV-Server could not be reached.');
+    throw new Error('DPTVServer could not be reached.');
   } finally {
     clearTimeout(t);
   }
   if (res.status === 401 || res.status === 403) return 'refused';
-  if (!res.ok) throw new Error(`DPTV-Server answered ${res.status}.`);
+  if (!res.ok) throw new Error(`DPTVServer answered ${res.status}.`);
   let data;
   try {
     data = await res.json();
   } catch {
-    throw new Error('DPTV-Server did not answer as expected.');
+    throw new Error('DPTVServer did not answer as expected.');
   }
   const info = data && data.user_info;
-  if (!info) throw new Error('DPTV-Server did not answer as expected.');
+  if (!info) throw new Error('DPTVServer did not answer as expected.');
   return Number(info.auth) === 1 ? 'ok' : 'refused';
 }
 
@@ -134,7 +134,7 @@ function freeEmail(username) {
 }
 
 /**
- * The recorder account for a DPTV-Server login:
+ * The recorder account for a DPTVServer login:
  * 1. the account linked to it (on first sign-in, or by an admin);
  * 2. else a non-admin account with the same username and no link yet, which is then linked;
  * 3. else a new account, made now.
@@ -160,7 +160,7 @@ function accountFor(login) {
   return { user: auth.findUserById(user.id), created: true };
 }
 
-/** Admin: link an account to a DPTV-Server login (blank unlinks). */
+/** Admin: link an account to a DPTVServer login (blank unlinks). */
 function linkAccount(userId, login) {
   const user = auth.findUserById(userId);
   if (!user) throw new Error('User not found.');
@@ -171,7 +171,7 @@ function linkAccount(userId, login) {
     return auth.findUserById(userId);
   }
   const other = auth.findUserByDptvLogin(value);
-  if (other && other.id !== userId) throw new Error(`That DPTV-Server login is already linked to @${other.username}.`);
+  if (other && other.id !== userId) throw new Error(`That DPTVServer login is already linked to @${other.username}.`);
   if (user.dptv_login && user.dptv_login !== value) revokeIssuedKeys(userId);
   db.prepare('UPDATE users SET dptv_login = ? WHERE id = ?').run(value, userId);
   return auth.findUserById(userId);
@@ -179,8 +179,8 @@ function linkAccount(userId, login) {
 
 // ---------------- the account's provider ----------------
 /**
- * Points an account with no provider yet at DPTV-Server, with this login, and starts a channel sync.
- * An account already recording from DPTV-Server with this login gets the current password.
+ * Points an account with no provider yet at DPTVServer, with this login, and starts a channel sync.
+ * An account already recording from DPTVServer with this login gets the current password.
  * An account set up with another provider is left as it is.
  */
 function useDptvServerAsProvider(userId, base, login, password) {
@@ -227,7 +227,7 @@ class SignInError extends Error {
 
 async function signIn({ username, password, device, ip }) {
   const base = serverUrl();
-  if (!base) throw new SignInError(404, 'Sign-in with DPTV-Server is not turned on for this recorder.');
+  if (!base) throw new SignInError(404, 'Sign-in with DPTVServer is not turned on for this recorder.');
   const login = String(username || '').trim();
   if (!login || !password) throw new SignInError(400, 'Username and password are required.');
   const wait = blockedFor(ip, login);
@@ -241,7 +241,7 @@ async function signIn({ username, password, device, ip }) {
   }
   if (verdict !== 'ok') {
     noteFailure(ip, login);
-    throw new SignInError(401, 'DPTV-Server did not accept that username and password.');
+    throw new SignInError(401, 'DPTVServer did not accept that username and password.');
   }
   clearFailures(login);
 
@@ -254,9 +254,9 @@ async function signIn({ username, password, device, ip }) {
 
 // ---------------- withdrawing keys from disabled logins ----------------
 // Every few hours the logins behind issued keys are checked again with the
-// password the account records with. One DPTV-Server refuses (the login was
+// password the account records with. One DPTVServer refuses (the login was
 // disabled, expired or its password changed) has that account's issued keys
-// withdrawn; the device signs in again, or stops. If DPTV-Server can't be
+// withdrawn; the device signs in again, or stops. If DPTVServer can't be
 // reached nothing is withdrawn.
 async function recheckIssuedKeys() {
   const base = serverUrl();
@@ -275,9 +275,9 @@ async function recheckIssuedKeys() {
     try {
       if (await checkLogin(base, row.dptv_login, password) === 'refused') {
         withdrawn += revokeIssuedKeys(row.id);
-        console.log(`[dptv] DPTV-Server no longer accepts the login for user ${row.id}: its device keys were withdrawn`);
+        console.log(`[dptv] DPTVServer no longer accepts the login for user ${row.id}: its device keys were withdrawn`);
       }
-    } catch { /* DPTV-Server unreachable: try again next time */ }
+    } catch { /* DPTVServer unreachable: try again next time */ }
   }
   return withdrawn;
 }

@@ -1,4 +1,4 @@
-// Sign-in with DPTV-Server: run with `npm test`.
+// Sign-in with DPTVServer: run with `npm test`.
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -17,7 +17,7 @@ const auth = require('../server/auth');
 const dptv = require('../server/dptvLink');
 const authRoutes = require('../server/authRoutes');
 
-// A stand-in DPTV-Server: player_api.php answers as DPTV-Server does (401 for a bad login).
+// A stand-in DPTVServer: player_api.php answers as DPTVServer does (401 for a bad login).
 const logins = new Map([['alice', 'pw-a'], ['bob', 'pw-b'], ['admin', 'pw-admin']]);
 let server;
 let base;
@@ -67,7 +67,7 @@ function signIn(body, headers = {}) {
   });
 }
 
-test('off until a DPTV-Server is trusted', async () => {
+test('off until a DPTVServer is trusted', async () => {
   dptv.setServerUrl('');
   const r = await signIn({ username: 'alice', password: 'pw-a', device: 'TV' });
   assert.equal(r.status, 404);
@@ -75,7 +75,7 @@ test('off until a DPTV-Server is trusted', async () => {
   assert.equal(s.enabled, false);
 });
 
-test('a first sign-in makes the account, points it at DPTV-Server and issues a working key', async () => {
+test('a first sign-in makes the account, points it at DPTVServer and issues a working key', async () => {
   const r = await signIn({ username: 'alice', password: 'pw-a', device: 'Living room TV' });
   assert.equal(r.status, 200);
   const out = await r.json();
@@ -156,7 +156,7 @@ test('an admin account is never taken over by name; an admin link is honoured', 
   assert.equal(again.username, 'admin');
 });
 
-test('keys are withdrawn once DPTV-Server stops accepting the login', async () => {
+test('keys are withdrawn once DPTVServer stops accepting the login', async () => {
   logins.set('dave', 'pw-d');
   const out = await (await signIn({ username: 'dave', password: 'pw-d', device: 'TV' })).json();
   assert.equal(await dptv.recheckIssuedKeys(), 0);
@@ -166,7 +166,7 @@ test('keys are withdrawn once DPTV-Server stops accepting the login', async () =
   assert.equal(r.status, 401);
 });
 
-test('nothing is withdrawn while DPTV-Server cannot be reached', async () => {
+test('nothing is withdrawn while DPTVServer cannot be reached', async () => {
   logins.set('erin', 'pw-e');
   await signIn({ username: 'erin', password: 'pw-e', device: 'TV' });
   const erin = auth.findUserByUsername('erin');
@@ -190,7 +190,7 @@ test('the password is never logged', async () => {
   assert.ok(!lines.some((l) => l.includes('secret-pw')));
 });
 
-test('admin setting accepts only a DPTV-Server', async () => {
+test('admin setting accepts only a DPTVServer', async () => {
   const admin = auth.findUserByUsername('admin');
   const token = auth.createSession(admin.id);
   const post = (serverUrl) => fetch(`${appBase}/api/auth/admin/dptv-settings`, {

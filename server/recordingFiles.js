@@ -3,7 +3,7 @@ const path = require('path');
 const fs = require('fs');
 
 // Short-lived, opaque links to a recording's file, for players that can't send
-// an API key or cookie with every byte-range request (e.g. DPTV-Player's
+// an API key or cookie with every byte-range request (e.g. DPTVPlayer's
 // player). Same idea as the stream proxy tokens in hlsProxy.js: the token is
 // the permission, it expires, and it reveals nothing about the account.
 const tokenMap = new Map();

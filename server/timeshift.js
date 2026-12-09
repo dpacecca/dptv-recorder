@@ -1,4 +1,4 @@
-// Live pause and rewind for DPTV-Player (v2.6.0).
+// Live pause and rewind for DPTVPlayer (v2.6.0).
 //
 // A player on a device with no storage of its own (a Chromecast) asks the server to keep the
 // channel it is watching: ffmpeg copies the live stream into short MPEG-TS pieces here, the
@@ -249,7 +249,7 @@ async function stream(session, fromMs, req, res) {
   }
 }
 
-// The live edge (DPTV-Player v2.1.6): the piece ffmpeg is still writing, read as it grows, then each
+// The live edge (DPTVPlayer v2.1.6): the piece ffmpeg is still writing, read as it grows, then each
 // next one. Starting from the newest *finished* piece put the player a whole piece or two behind -
 // pieces end on keyframes, 5-8 s apart on many channels - which "Go live" could never make up.
 async function streamLive(session, req, res) {
